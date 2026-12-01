@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Swfty Driver</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E8EEEB;--card:#F6F9F7;--ink:#17302B;--mut:#5A726B;--line:#CFDBD6;--acc:#F2701A;--ai:#fff;--ok:#1FA855;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1C1A;--card:#152624;--ink:#E4EFEA;--mut:#8FA8A0;--line:#243A36;--acc:#FF8C42;--ai:#1A0F06}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:6px;padding:10px 16px}
+header button{font:inherit;font-size:.9rem;color:var(--ink);background:none;border:0;cursor:pointer;padding:6px 8px}
+.brand{font-weight:800;font-size:1.3rem;flex:1}
+#lang{border:1.5px solid var(--line)!important;border-radius:999px}
+main{padding:4px 16px 60px;max-width:560px;margin:auto}
+h2{font-size:1.35rem;margin:.6em 0}
+h3{font-size:1rem;color:var(--mut);margin:1.4em 0 .4em}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{background:var(--acc);color:var(--ai);border-radius:999px;padding:2px 10px;font-size:.85rem;white-space:nowrap}
+.mut{color:var(--mut)}
+.b1,.b2{font:inherit;font-weight:600;border-radius:14px;padding:14px 18px;cursor:pointer;width:100%}
+.b1{background:var(--acc);color:var(--ai);border:0}
+.b2{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.on{background:var(--ok);color:#fff;border:0}
+.link{display:inline-block;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:8px 14px;color:var(--ink);text-decoration:none;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts>*{flex:1}
+input,select{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+label{display:block;margin:14px 0 6px;color:var(--mut);font-size:.9rem}
+.lnk{background:none;border:0;color:var(--acc);font:inherit;margin-top:12px;cursor:pointer;width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;text-align:center;color:var(--mut);font-size:.8rem}
+.stats b{display:block;font-size:1.25rem;color:var(--ink)}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#toast{position:fixed;inset-inline:16px;top:64px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;text-align:center}
+#toast.t{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="brand">Swfty Driver</span><button id="lang"></button><span id="acc"></span></header>
+<main id="app"></main>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+const SB_URL="https://zdinbzyldhernufdbocs.supabase.co",SB_KEY="sb_publishable_NCu7Do9VOEg80ctsYJXvyg_H5LI4EQ5";
+const T={
+ar:{in:"تسجيل الدخول",up:"إنشاء حساب",out:"خروج",have:"عندي حساب",new:"ما عندي حساب",email:"البريد الإلكتروني",pass:"كلمة المرور (٦ أحرف على الأقل)",name:"الاسم",phone:"رقم الهاتف",zone:"المنطقة",notes:"ملاحظات (نوع الموتو، الخبرة...)",fill:"عبّي كل الحقول المطلوبة",checkMail:"أرسلنا رابط تأكيد لبريدك. افتحه ثم سجّل الدخول",err:"حدث خطأ",applyT:"التقديم كسائق",applyI:"قدّم طلبك وبنراجعه. بعد الموافقة سجّل دخولك هنا وابدأ العمل.",apply:"إرسال الطلب",applied:"وصل طلبك وهو قيد المراجعة. سنتواصل معك على رقم هاتفك.",refresh:"تحديث الحالة",susp:"حسابك موقوف. تواصل مع الإدارة.",goOn:"ابدأ العمل (متصل)",goOff:"أنهِ العمل (غير متصل)",offMsg:"فعّل الاتصال لتظهر لك الطلبات",gps:"فعّل الموقع (GPS) للمتصفح",noJobs:"لا توجد طلبات جديدة الآن",newJob:"طلب جديد!",accept:"قبول الطلب",taken:"سبقك سائق آخر",pu:"استلمت الطلب",dl:"تم التسليم",ar:"وصلت للزبون",st:"بدأت الرحلة",fin:"أنهيت الرحلة",call:"اتصال",nav:"الخريطة",collect:"حصّل من الزبون",paidW:"مدفوع مسبقاً",earn:"ربحك",owed:"عمولة للشركة",today:"اليوم",jobs:"مشاوير",active:"مهمتك الحالية",avail:"طلبات متاحة",from:"من",to:"إلى",km:"كم",food:"طعام",grocery:"بقالة",document:"مستندات",taxi:"موتو تاكسي",s_accepted:"مقبول",s_picked_up:"تم الاستلام",s_arrived:"وصلت",s_in_progress:"جارية"},
+en:{in:"Sign in",up:"Create account",out:"Sign out",have:"I have an account",new:"I need an account",email:"Email",pass:"Password (6+ characters)",name:"Name",phone:"Phone number",zone:"Area",notes:"Notes (bike type, experience...)",fill:"Fill in all required fields",checkMail:"We sent a confirmation link to your email. Open it, then sign in",err:"Something went wrong",applyT:"Apply as a driver",applyI:"Send your application and we will review it. Once approved, sign in here and start working.",apply:"Send application",applied:"Your application was received and is under review. We will contact you on your phone.",refresh:"Refresh status",susp:"Your account is suspended. Contact the admin.",goOn:"Start work (go online)",goOff:"Stop work (go offline)",offMsg:"Go online to see available jobs",gps:"Allow location (GPS) in your browser",noJobs:"No new jobs right now",newJob:"New job!",accept:"Accept job",taken:"Another driver took it",pu:"Picked up",dl:"Delivered",ar:"Arrived at customer",st:"Start ride",fin:"Finish ride",call:"Call",nav:"Map",collect:"Collect from customer",paidW:"Already paid",earn:"You earn",owed:"Commission owed",today:"Today",jobs:"jobs",active:"Your current job",avail:"Available jobs",from:"From",to:"To",km:"km",food:"Food",grocery:"Grocery",document:"Documents",taxi:"Moto taxi",s_accepted:"Accepted",s_picked_up:"Picked up",s_arrived:"Arrived",s_in_progress:"In progress"},
+fr:{in:"Connexion",up:"Créer un compte",out:"Déconnexion",have:"J’ai un compte",new:"Je n’ai pas de compte",email:"E-mail",pass:"Mot de passe (6 caractères min.)",name:"Nom",phone:"Téléphone",zone:"Zone",notes:"Remarques (type de moto, expérience...)",fill:"Remplissez tous les champs requis",checkMail:"Un lien de confirmation a été envoyé par e-mail. Ouvrez-le puis connectez-vous",err:"Une erreur s’est produite",applyT:"Devenir livreur",applyI:"Envoyez votre candidature, nous l’examinerons. Une fois acceptée, connectez-vous ici et commencez à travailler.",apply:"Envoyer la candidature",applied:"Votre candidature est reçue et en cours d’examen. Nous vous contacterons par téléphone.",refresh:"Actualiser le statut",susp:"Votre compte est suspendu. Contactez l’administration.",goOn:"Commencer (en ligne)",goOff:"Terminer (hors ligne)",offMsg:"Passez en ligne pour voir les courses",gps:"Autorisez la localisation (GPS) dans le navigateur",noJobs:"Aucune nouvelle course",newJob:"Nouvelle course !",accept:"Accepter",taken:"Un autre livreur l’a prise",pu:"Récupérée",dl:"Livrée",ar:"Arrivé chez le client",st:"Démarrer la course",fin:"Terminer la course",call:"Appeler",nav:"Carte",collect:"À encaisser",paidW:"Déjà payé",earn:"Vous gagnez",owed:"Commission due",today:"Aujourd’hui",jobs:"courses",active:"Votre course en cours",avail:"Courses disponibles",from:"De",to:"À",km:"km",food:"Repas",grocery:"Courses",document:"Documents",taxi:"Moto-taxi",s_accepted:"Acceptée",s_picked_up:"Récupérée",s_arrived:"Arrivé",s_in_progress:"En cours"}
+};
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let lg=localStorage.dlang||"ar",user=null,prof=null,drv=null,uid=null,zones=[],partners=[],ch=null,timer=null,seen=null,AC=null,wid=null,wake=null,lastSent=0;
+const t=k=>(T[lg]&&T[lg][k])||T.en[k]||k;
+const nm=r=>r?(r["name_"+lg]||r.name_en||r.name_ar||""):"";
+const money=n=>"$"+(+n||0).toFixed(2);
+const toast=m=>{const e=$("#toast");e.textContent=m;e.className="t";setTimeout(()=>e.className="",3200)};
+const v=s=>$(s).value.trim();
+function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);o.frequency.value=880;g.gain.value=.25;o.start();o.stop(AC.currentTime+.3);navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function track(on){
+  if(!on){if(wid!=null)navigator.geolocation.clearWatch(wid);wid=null;if(wake){wake.release();wake=null}return}
+  if(wid!=null)return;
+  wid=navigator.geolocation.watchPosition(p=>{const n=Date.now();if(n-lastSent<8000)return;lastSent=n;sb.rpc("update_driver_location",{p_lat:p.coords.latitude,p_lng:p.coords.longitude})},()=>toast(t("gps")),{enableHighAccuracy:true,maximumAge:5000});
+  if(navigator.wakeLock)navigator.wakeLock.request("screen").then(w=>wake=w).catch(()=>{});
+}
+function head(){
+  $("#lang").textContent={ar:"EN",en:"FR",fr:"عربي"}[lg];
+  $("#lang").onclick=()=>{lg={ar:"en",en:"fr",fr:"ar"}[lg];localStorage.dlang=lg;document.documentElement.lang=lg;document.documentElement.dir=lg=="ar"?"rtl":"ltr";render()};
+  $("#acc").innerHTML=user?`<button id="out">${t("out")}</button>`:"";
+  if(user)$("#out").onclick=()=>{track(false);sb.auth.signOut()};
+}
+async function load(force){
+  const {data:{session}}=await sb.auth.getSession();
+  const id=session&&session.user?session.user.id:null;
+  if(!force&&id===uid)return;
+  uid=id;user=session?session.user:null;prof=null;drv=null;
+  const [z,p]=await Promise.all([sb.from("zones").select("*").eq("is_active",true).order("id"),sb.from("partners").select("*")]);
+  zones=z.data||[];partners=p.data||[];
+  if(user){
+    prof=(await sb.from("profiles").select("*").eq("id",user.id).single()).data;
+    if(prof&&prof.role=="driver")drv=(await sb.from("drivers").select("*").eq("id",user.id).single()).data;
+  }
+  render();
+}
+function render(){
+  head();clearInterval(timer);if(ch){sb.removeChannel(ch);ch=null}
+  $("#app").onclick=null;
+  if(!user)return authV();
+  if(!drv)return applyV();
+  if(drv.status!="active")return $("#app").innerHTML=`<p>${t("susp")}</p>`;
+  dash();
+}
+function authV(){
+  let up=false;
+  const draw=()=>{
+    $("#app").innerHTML=`<h2>${t(up?"up":"in")}</h2><label>${t("email")}</label><input id="em" type="email" autocomplete="email"><label>${t("pass")}</label><input id="pw" type="password" autocomplete="${up?"new":"current"}-password">`+(up?`<label>${t("name")}</label><input id="nm"><label>${t("phone")}</label><input id="ph" type="tel" inputmode="tel">`:"")+`<button class="b1" style="margin-top:14px" id="ok">${t(up?"up":"in")}</button><button class="lnk" id="sw">${t(up?"have":"new")}</button>`;
+    $("#sw").onclick=()=>{up=!up;draw()};
+    $("#ok").onclick=async()=>{
+      const em=v("#em"),pw=$("#pw").value;
+      if(!em||pw.length<6||(up&&(!v("#nm")||!v("#ph"))))return toast(t("fill"));
+      const r=up?await sb.auth.signUp({email:em,password:pw,options:{data:{full_name:v("#nm"),phone:v("#ph")}}}):await sb.auth.signInWithPassword({email:em,password:pw});
+      if(r.error)return toast(r.error.message);
+      if(up&&!r.data.session)toast(t("checkMail"));
+    };
+  };
+  draw();
+}
+function applyV(){
+  if(localStorage.applied==uid){
+    $("#app").innerHTML=`<h2>${t("applyT")}</h2><div class="card">${t("applied")}</div><button class="b2" id="rf">${t("refresh")}</button>`;
+    $("#rf").onclick=()=>load(true);return;
+  }
+  $("#app").innerHTML=`<h2>${t("applyT")}</h2><p class="mut">${t("applyI")}</p><label>${t("name")}</label><input id="nm" value="${esc(prof&&prof.full_name||"")}"><label>${t("phone")}</label><input id="ph" type="tel" inputmode="tel" value="${esc(prof&&prof.phone||"")}"><label>${t("zone")}</label><select id="zn">${zones.map(z=>`<option value="${z.id}">${esc(nm(z))}</option>`).join("")}</select><label>${t("notes")}</label><input id="nt"><button class="b1" style="margin-top:14px" id="ok">${t("apply")}</button><button class="b2" style="margin-top:10px" id="rf">${t("refresh")}</button>`;
+  $("#rf").onclick=()=>load(true);
+  $("#ok").onclick=async()=>{
+    if(v("#nm").length<2||v("#ph").length<6)return toast(t("fill"));
+    const r=await sb.from("driver_applications").insert({full_name:v("#nm"),phone:v("#ph"),zone_id:+$("#zn").value||null,notes:v("#nt")||null});
+    if(r.error)return toast(t("err")+": "+r.error.message);
+    localStorage.applied=uid;applyV();
+  };
+}
+function dash(){
+  $("#app").innerHTML=`<button class="b1 ${drv.is_online?"on":""}" id="on">${t(drv.is_online?"goOff":"goOn")}</button><div class="stats" id="st"></div><div id="jb"></div>`;
+  $("#on").onclick=async()=>{
+    beep();
+    const to=!drv.is_online,r=await sb.rpc("set_driver_online",{p_online:to});
+    if(r.error)return toast(t("err")+": "+r.error.message);
+    drv.is_online=to;track(to);seen=null;dash();
+  };
+  $("#app").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-acc],[data-adv]");if(!b)return;let r;
+    if(b.dataset.acc){const k=b.dataset.acc[0],id=b.dataset.acc.slice(1);r=await sb.rpc(k=="o"?"accept_order":"accept_ride",k=="o"?{p_order_id:id}:{p_ride_id:id});if(!r.error&&r.data===false)toast(t("taken"))}
+    else{const [kid,s]=b.dataset.adv.split(":"),k=kid[0],id=kid.slice(1);r=await sb.rpc(k=="o"?"advance_order":"advance_ride",k=="o"?{p_order_id:id,p_new_status:s}:{p_ride_id:id,p_new_status:s})}
+    if(r.error)toast(t("err")+": "+r.error.message);jobs();
+  });
+  if(drv.is_online)track(true);
+  jobs();
+  ch=sb.channel("jobs").on("postgres_changes",{event:"*",schema:"public",table:"orders"},jobs).on("postgres_changes",{event:"*",schema:"public",table:"rides"},jobs).subscribe();
+  timer=setInterval(jobs,10000);
+}
+async function jobs(){
+  if(!drv||!$("#jb"))return;
+  const q=(tb,open)=>sb.from(tb).select("*").or(`status.eq.${open},driver_id.eq.${user.id}`).order("created_at",{ascending:false}).limit(40);
+  const [o,r]=await Promise.all([q("orders","pending"),q("rides","requested")]);
+  if(!$("#jb"))return;
+  const all=[...(o.data||[]).map(x=>[x,"o"]),...(r.data||[]).map(x=>[x,"r"])];
+  const mine=all.filter(([x])=>x.driver_id==user.id),act=["accepted","picked_up","arrived","in_progress"];
+  const cur=mine.filter(([x])=>act.includes(x.status)),done=mine.filter(([x])=>["delivered","completed"].includes(x.status));
+  const av=drv.is_online?all.filter(([x])=>!x.driver_id&&["pending","requested"].includes(x.status)):[];
+  const d0=new Date();d0.setHours(0,0,0,0);
+  const dt=done.filter(([x])=>new Date(x.delivered_at||x.completed_at)>=d0);
+  const fee=([x,k])=>+(k=="o"?x.delivery_fee:x.fare),com=([x])=>+x.commission_amount;
+  $("#st").innerHTML=`<div><b>${dt.length}</b>${t("today")} (${t("jobs")})</div><div><b>${money(dt.reduce((a,j)=>a+fee(j)-com(j),0))}</b>${t("earn")}</div><div><b>${money(dt.reduce((a,j)=>a+com(j),0))}</b>${t("owed")}</div>`;
+  const ids=new Set(av.map(([x])=>x.id));
+  if(seen&&[...ids].some(i=>!seen.has(i))){beep();toast(t("newJob"))}
+  seen=ids;
+  const gm=(la,ln)=>la!=null?`<a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${la},${ln}">${t("nav")}</a>`:"";
+  const card=([x,k],mineJob)=>{
+    const isO=k=="o",pt=isO&&x.partner_id?partners.find(p=>p.id==x.partner_id):null;
+    const from=pt?esc(nm(pt))+(pt.address_text?" - "+esc(pt.address_text):""):esc(x.pickup_address||"");
+    const f=fee([x,k]),total=isO?+x.total:+x.fare;
+    let dest=[x.dropoff_lat,x.dropoff_lng],acts="";
+    if(mineJob){
+      const nx=isO?{accepted:["picked_up","pu"],picked_up:["delivered","dl"]}[x.status]:{accepted:["arrived","ar"],arrived:["in_progress","st"],in_progress:["completed","fin"]}[x.status];
+      if(isO&&x.status=="accepted")dest=pt&&pt.lat!=null?[pt.lat,pt.lng]:[x.pickup_lat,x.pickup_lng];
+      if(!isO&&x.status!="in_progress")dest=[x.pickup_lat,x.pickup_lng];
+      acts=`<div class="acts"><a class="link" href="tel:${esc(x.customer_phone)}">${t("call")}</a>${gm(dest[0],dest[1])}</div>${pt&&pt.phone?`<a class="link" href="tel:${esc(pt.phone)}">${esc(nm(pt))}: ${esc(pt.phone)}</a>`:""}<button class="b1" data-adv="${k}${x.id}:${nx[0]}">${t(nx[1])}</button>`;
+    }else acts=`<button class="b1" data-acc="${k}${x.id}">${t("accept")}</button>`;
+    return `<div class="card"><div class="row2"><b>${t(isO?x.order_type:"taxi")}</b><span class="tag">${mineJob?t("s_"+x.status):money(f-com([x]))+" "+t("earn")}</span></div>
+    ${from?`<div><span class="mut">${t("from")}:</span> ${from}</div>`:""}<div><span class="mut">${t("to")}:</span> ${esc(x.dropoff_address)}</div>
+    ${x.distance_km?`<div class="mut">${x.distance_km} ${t("km")}</div>`:""}
+    ${mineJob?`<div>${esc(x.customer_name||"")}</div><div>${x.payment_method=="cash"&&x.payment_status!="paid"?`<b>${t("collect")}: ${money(total)}</b>`:t("paidW")}</div>`:""}${acts}</div>`;
+  };
+  $("#jb").innerHTML=(cur.length?`<h3>${t("active")}</h3>`+cur.map(j=>card(j,true)).join(""):"")+
+    (drv.is_online?`<h3>${t("avail")}</h3>`+(av.length?av.map(j=>card(j,false)).join(""):`<p class="mut">${t("noJobs")}</p>`):`<p class="mut">${t("offMsg")}</p>`);
+}
+sb.auth.onAuthStateChange(()=>setTimeout(()=>load(false),0));
+load(true);
+</script>
+</body>
+</html>

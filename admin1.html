@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Swfty Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#E8EEEB;--card:#F6F9F7;--ink:#17302B;--mut:#5A726B;--line:#CFDBD6;--acc:#F2701A;--ai:#fff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1C1A;--card:#152624;--ink:#E4EFEA;--mut:#8FA8A0;--line:#243A36;--acc:#FF8C42;--ai:#1A0F06}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cairo,system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:6px;padding:10px 16px}
+header button{font:inherit;font-size:.9rem;color:var(--ink);background:none;border:0;cursor:pointer;padding:6px 8px}
+.brand{font-weight:800;font-size:1.3rem;flex:1}
+#lang{border:1.5px solid var(--line)!important;border-radius:999px}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+#tabs button{font:inherit;font-weight:600;white-space:nowrap;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:8px 16px;cursor:pointer}
+#tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--ai)}
+main{padding:4px 16px 60px;max-width:960px;margin:auto}
+h2{font-size:1.35rem;margin:.5em 0}
+h3{font-size:1rem;color:var(--mut);margin:1.4em 0 .4em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 4px}
+.stats div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:center;color:var(--mut);font-size:.85rem}
+.stats b{display:block;font-size:1.5rem;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{background:var(--acc);color:var(--ai);border-radius:999px;padding:2px 10px;font-size:.85rem;white-space:nowrap}
+.mut{color:var(--mut)}
+.b1,.b2{font:inherit;font-weight:600;border-radius:12px;padding:10px 16px;cursor:pointer}
+.b1{background:var(--acc);color:var(--ai);border:0}
+.b2{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.s{padding:4px 12px;border-radius:10px;font-size:.9rem}
+.wide{width:100%;margin-top:12px}
+input,select{width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+label{display:block;margin:12px 0 4px;color:var(--mut);font-size:.9rem}
+.rr{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:6px;align-items:end;margin:6px 0}
+.rr label{margin:0;font-size:.75rem}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line);margin-inline-end:6px}
+.dot.on{background:#1FA855}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.map{position:fixed;inset:0;z-index:50;background:var(--bg)}
+#mp{position:absolute;inset:0}
+.pin{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-36px 0 0 -12px;background:var(--acc);border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);z-index:1000;pointer-events:none}
+.bar{position:absolute;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1000;display:flex;gap:8px}
+.bar button{flex:1}.bar .b2{background:var(--card)}
+#toast{position:fixed;inset-inline:16px;top:64px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;text-align:center}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><span class="brand">Swfty Admin</span><button id="lang"></button><span id="acc"></span></header>
+<nav id="tabs"></nav>
+<main id="app"></main>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const SB_URL="https://zdinbzyldhernufdbocs.supabase.co",SB_KEY="sb_publishable_NCu7Do9VOEg80ctsYJXvyg_H5LI4EQ5";
+const T={
+ar:{live:"الطلبات المباشرة",drivers:"السائقون",catalog:"المطاعم والمنتجات",prices:"الأسعار",in:"دخول",out:"خروج",email:"البريد الإلكتروني",pass:"كلمة المرور",noAccess:"هذا الحساب ليس أدمن",orders:"طلبات اليوم",rides:"رحلات اليوم",comm:"عمولتك",apps:"طلبات انضمام سائقين",pick:"اربطه بحساب",approve:"قبول",reject:"رفض",online:"متصل",offline:"غير متصل",suspend:"إيقاف",activate:"تفعيل",add:"إضافة",type:"النوع",zone:"المنطقة",name:"الاسم",phone:"الهاتف",address:"العنوان",setLoc:"حدّد الموقع على الخريطة",locOk:"تم تحديد الموقع",needLoc:"أكمل الاسم وحدّد الموقع",ok:"تأكيد",cancel:"إلغاء",products:"المنتجات",price:"السعر",open:"مفتوح",closed:"مغلق",avail:"متوفر",unavail:"غير متوفر",del:"حذف",save:"حفظ",saved:"تم الحفظ",markPaid:"تم الدفع",paid:"مدفوع",unpaid:"غير مدفوع",cancelOrder:"إلغاء الطلب",sure:"متأكد؟",err:"حدث خطأ",empty:"لا يوجد شيء",back:"رجوع",base:"أساسي",perKm:"لكل كم",min:"أدنى",max:"أعلى",rate:"نسبة العمولة %",road:"معامل الطريق",food:"طعام",grocery:"بقالة",document:"مستندات",taxi:"تاكسي",restaurant:"مطعم",supermarket:"سوبرماركت",shop:"محل",cash:"كاش",whish:"Whish",fee:"توصيل",drv:"السائق",s_pending:"بانتظار سائق",s_accepted:"قبل السائق",s_picked_up:"بالطريق",s_delivered:"تم التسليم",s_cancelled:"ملغى",s_requested:"بانتظار سائق",s_arrived:"السائق وصل",s_in_progress:"جارية",s_completed:"انتهت"},
+en:{live:"Live orders",drivers:"Drivers",catalog:"Restaurants and products",prices:"Prices",in:"Sign in",out:"Sign out",email:"Email",pass:"Password",noAccess:"This account is not an admin",orders:"Orders today",rides:"Rides today",comm:"Your commission",apps:"Driver applications",pick:"Link to account",approve:"Approve",reject:"Reject",online:"Online",offline:"Offline",suspend:"Suspend",activate:"Activate",add:"Add",type:"Type",zone:"Area",name:"Name",phone:"Phone",address:"Address",setLoc:"Set location on map",locOk:"Location set",needLoc:"Fill in the name and set the location",ok:"Confirm",cancel:"Cancel",products:"Products",price:"Price",open:"Open",closed:"Closed",avail:"Available",unavail:"Unavailable",del:"Delete",save:"Save",saved:"Saved",markPaid:"Mark paid",paid:"Paid",unpaid:"Unpaid",cancelOrder:"Cancel order",sure:"Are you sure?",err:"Something went wrong",empty:"Nothing here",back:"Back",base:"Base",perKm:"Per km",min:"Min",max:"Max",rate:"Commission %",road:"Road factor",food:"Food",grocery:"Grocery",document:"Documents",taxi:"Taxi",restaurant:"Restaurant",supermarket:"Supermarket",shop:"Shop",cash:"Cash",whish:"Whish",fee:"delivery",drv:"Driver",s_pending:"Waiting for driver",s_accepted:"Accepted",s_picked_up:"On the way",s_delivered:"Delivered",s_cancelled:"Cancelled",s_requested:"Waiting for driver",s_arrived:"Driver arrived",s_in_progress:"In progress",s_completed:"Finished"},
+fr:{live:"Commandes en direct",drivers:"Livreurs",catalog:"Restaurants et produits",prices:"Tarifs",in:"Connexion",out:"Déconnexion",email:"E-mail",pass:"Mot de passe",noAccess:"Ce compte n’est pas administrateur",orders:"Commandes du jour",rides:"Courses du jour",comm:"Votre commission",apps:"Candidatures de livreurs",pick:"Lier à un compte",approve:"Accepter",reject:"Refuser",online:"En ligne",offline:"Hors ligne",suspend:"Suspendre",activate:"Activer",add:"Ajouter",type:"Type",zone:"Zone",name:"Nom",phone:"Téléphone",address:"Adresse",setLoc:"Placer sur la carte",locOk:"Position définie",needLoc:"Renseignez le nom et la position",ok:"Confirmer",cancel:"Annuler",products:"Produits",price:"Prix",open:"Ouvert",closed:"Fermé",avail:"Disponible",unavail:"Indisponible",del:"Supprimer",save:"Enregistrer",saved:"Enregistré",markPaid:"Marquer payé",paid:"Payé",unpaid:"Non payé",cancelOrder:"Annuler la commande",sure:"Êtes-vous sûr ?",err:"Une erreur s’est produite",empty:"Rien ici",back:"Retour",base:"Base",perKm:"Par km",min:"Min",max:"Max",rate:"Commission %",road:"Coefficient route",food:"Repas",grocery:"Courses",document:"Documents",taxi:"Taxi",restaurant:"Restaurant",supermarket:"Supermarché",shop:"Boutique",cash:"Espèces",whish:"Whish",fee:"livraison",drv:"Livreur",s_pending:"En attente",s_accepted:"Acceptée",s_picked_up:"En route",s_delivered:"Livrée",s_cancelled:"Annulée",s_requested:"En attente",s_arrived:"Livreur arrivé",s_in_progress:"En cours",s_completed:"Terminée"}
+};
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let lg=localStorage.alang||"ar",user=null,prof=null,uid=null,tab="live",sub=null,nloc=null,zones=[],partners=[],ch=null,timer=null;
+const t=k=>(T[lg]&&T[lg][k])||T.en[k]||k;
+const nm=r=>r?(r["name_"+lg]||r.name_en||r.name_ar||""):"";
+const money=n=>"$"+(+n||0).toFixed(2);
+const toast=m=>{const e=$("#toast");e.textContent=m;e.className="on";setTimeout(()=>e.className="",3200)};
+const v=s=>$(s).value.trim();
+const opts=(arr,f)=>arr.map(f).join("");
+
+function head(){
+  $("#lang").textContent={ar:"EN",en:"FR",fr:"عربي"}[lg];
+  $("#lang").onclick=()=>{lg={ar:"en",en:"fr",fr:"ar"}[lg];localStorage.alang=lg;document.documentElement.lang=lg;document.documentElement.dir=lg=="ar"?"rtl":"ltr";render()};
+  $("#acc").innerHTML=user?`<button id="out">${t("out")}</button>`:"";
+  if(user)$("#out").onclick=()=>sb.auth.signOut();
+}
+async function refs(){
+  const [z,p]=await Promise.all([sb.from("zones").select("*").order("id"),sb.from("partners").select("*").order("name_ar")]);
+  zones=z.data||[];partners=p.data||[];
+}
+async function load(force){
+  const {data:{session}}=await sb.auth.getSession();
+  const id=session&&session.user?session.user.id:null;
+  if(!force&&id===uid)return;
+  uid=id;user=session?session.user:null;prof=null;
+  if(user){const r=await sb.from("profiles").select("*").eq("id",user.id).single();prof=r.data;if(prof&&prof.role=="admin")await refs()}
+  render();
+}
+function render(){
+  head();clearInterval(timer);if(ch){sb.removeChannel(ch);ch=null}
+  $("#app").onclick=null;
+  if(!user){$("#tabs").innerHTML="";return loginV()}
+  if(!prof||prof.role!="admin"){$("#tabs").innerHTML="";$("#app").innerHTML=`<p>${t("noAccess")}</p>`;return}
+  $("#tabs").innerHTML=["live","drivers","catalog","prices"].map(k=>`<button class="${k==tab?"on":""}" data-tab="${k}">${t(k)}</button>`).join("");
+  ({live,drivers:driversV,catalog,prices}[tab])();
+}
+$("#tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;sub=null;render()}};
+
+function loginV(){
+  $("#app").innerHTML=`<h2>${t("in")}</h2><label>${t("email")}</label><input id="em" type="email" autocomplete="email"><label>${t("pass")}</label><input id="pw" type="password" autocomplete="current-password"><button class="b1 wide" id="ok">${t("in")}</button>`;
+  $("#ok").onclick=async()=>{const r=await sb.auth.signInWithPassword({email:v("#em"),password:$("#pw").value});if(r.error)toast(r.error.message)};
+}
+
+async function live(){
+  const draw=async()=>{
+    const [o,r]=await Promise.all([sb.from("orders").select("*").order("created_at",{ascending:false}).limit(60),sb.from("rides").select("*").order("created_at",{ascending:false}).limit(40)]);
+    const O=o.data||[],R=r.data||[];
+    const ids=[...new Set([...O,...R].map(x=>x.driver_id).filter(Boolean))],dn={},its={};
+    if(ids.length)((await sb.from("profiles").select("id,full_name,phone").in("id",ids)).data||[]).forEach(p=>dn[p.id]=p);
+    if(O.length)((await sb.from("order_items").select("order_id,name_snapshot,quantity").in("order_id",O.map(x=>x.id))).data||[]).forEach(i=>(its[i.order_id]=its[i.order_id]||[]).push(i));
+    if(tab!="live")return;
+    const d0=new Date();d0.setHours(0,0,0,0);const td=x=>new Date(x.created_at)>=d0;
+    const com=[...O.filter(x=>td(x)&&x.status=="delivered"),...R.filter(x=>td(x)&&x.status=="completed")].reduce((a,x)=>a+ +x.commission_amount,0);
+    const card=(x,k)=>{
+      const isO=k=="o",pt=isO&&x.partner_id?partners.find(p=>p.id==x.partner_id):null,dr=dn[x.driver_id],it=its[x.id];
+      return `<div class="card"><div class="row2"><b>#${isO?x.order_number:x.ride_number} ${t(isO?x.order_type:"taxi")}${pt?" - "+esc(nm(pt)):""}</b><span class="tag">${t("s_"+x.status)}</span></div>
+      ${pt&&pt.phone?`<a href="tel:${esc(pt.phone)}">${esc(pt.phone)}</a>`:""}
+      ${it?`<div class="mut">${it.map(i=>i.quantity+"× "+esc(i.name_snapshot)).join(", ")}</div>`:""}
+      <div>${esc(x.customer_name||"")} <a href="tel:${esc(x.customer_phone)}">${esc(x.customer_phone)}</a>${x.source!="app"?` <span class="tag">${esc(x.source)}</span>`:""}</div>
+      <div class="mut">${x.pickup_address?esc(x.pickup_address)+" / ":""}${esc(x.dropoff_address)}</div>
+      <div><b>${money(isO?x.total:x.fare)}</b> <span class="mut">(${t("fee")} ${money(isO?x.delivery_fee:x.fare)}, ${t("comm")} ${money(x.commission_amount)})</span></div>
+      <div class="mut">${t(x.payment_method)} - ${t(x.payment_status)}</div>
+      ${dr?`<div>${t("drv")}: ${esc(dr.full_name)} <a href="tel:${esc(dr.phone||"")}">${esc(dr.phone||"")}</a></div>`:""}
+      <div>${x.payment_status=="unpaid"&&x.status!="cancelled"?`<button class="b2 s" data-pay="${k}${x.id}">${t("markPaid")}</button> `:""}${["delivered","completed","cancelled"].includes(x.status)?"":`<button class="b2 s" data-cx="${k}${x.id}">${t("cancelOrder")}</button>`}</div></div>`;
+    };
+    $("#app").innerHTML=`<div class="stats"><div><b>${O.filter(td).length}</b>${t("orders")}</div><div><b>${R.filter(td).length}</b>${t("rides")}</div><div><b>${money(com)}</b>${t("comm")}</div></div><div class="grid">${[...O.map(x=>[x,"o"]),...R.map(x=>[x,"r"])].sort((a,b)=>b[0].created_at.localeCompare(a[0].created_at)).map(([x,k])=>card(x,k)).join("")||`<p class="mut">${t("empty")}</p>`}</div>`;
+  };
+  $("#app").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.pay){const k=b.dataset.pay[0],id=b.dataset.pay.slice(1);const r=await sb.from(k=="o"?"orders":"rides").update({payment_status:"paid"}).eq("id",id);if(r.error)toast(t("err")+": "+r.error.message);draw()}
+    if(b.dataset.cx){if(!confirm(t("sure")))return;const k=b.dataset.cx[0],id=b.dataset.cx.slice(1);const r=await sb.rpc(k=="o"?"cancel_order":"cancel_ride",k=="o"?{p_order_id:id}:{p_ride_id:id});if(r.error)toast(t("err")+": "+r.error.message);draw()}
+  };
+  await draw();
+  ch=sb.channel("live").on("postgres_changes",{event:"*",schema:"public",table:"orders"},draw).on("postgres_changes",{event:"*",schema:"public",table:"rides"},draw).subscribe();
+  timer=setInterval(draw,20000);
+}
+
+async function driversV(){
+  const [a,d,c]=await Promise.all([sb.from("driver_applications").select("*").eq("status","pending").order("created_at"),sb.from("drivers").select("*"),sb.from("profiles").select("id,full_name,phone,role")]);
+  const A=a.data||[],D=d.data||[],P=c.data||[],pm={};P.forEach(p=>pm[p.id]=p);
+  const cust=P.filter(p=>p.role=="customer");
+  $("#app").innerHTML=`<h2>${t("apps")}</h2><div class="grid">${A.map(x=>`<div class="card"><b>${esc(x.full_name)}</b><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a><div class="mut">${esc(nm(zones.find(z=>z.id==x.zone_id)))} ${esc(x.notes||"")}</div>
+  <label>${t("pick")}</label><select id="u${x.id}">${opts(cust,p=>`<option value="${p.id}">${esc(p.full_name||"-")} ${esc(p.phone||"")}</option>`)}</select>
+  <div><button class="b1 s" data-ap="${x.id}">${t("approve")}</button> <button class="b2 s" data-rj="${x.id}">${t("reject")}</button></div></div>`).join("")||`<p class="mut">${t("empty")}</p>`}</div>
+  <h2>${t("drivers")}</h2><div class="grid">${D.map(x=>{const p=pm[x.id]||{};return `<div class="card"><div class="row2"><b><span class="dot ${x.is_online?"on":""}"></span>${esc(p.full_name||"")}</b><span class="mut">${x.is_online?t("online"):t("offline")}</span></div><a href="tel:${esc(p.phone||"")}">${esc(p.phone||"")}</a><div><button class="b2 s" data-ds="${x.id}" data-to="${x.status=="active"?"suspended":"active"}">${x.status=="active"?t("suspend"):t("activate")}</button></div></div>`}).join("")||`<p class="mut">${t("empty")}</p>`}</div>`;
+  $("#app").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;let r;
+    if(b.dataset.ap){const u=$("#u"+b.dataset.ap);if(!u||!u.value)return toast(t("err"));r=await sb.rpc("approve_driver_application",{p_application_id:b.dataset.ap,p_user_id:u.value})}
+    else if(b.dataset.rj)r=await sb.rpc("reject_driver_application",{p_application_id:b.dataset.rj});
+    else if(b.dataset.ds)r=await sb.from("drivers").update({status:b.dataset.to}).eq("id",b.dataset.ds);
+    else return;
+    if(r.error)toast(t("err")+": "+r.error.message);else toast(t("saved"));driversV();
+  };
+}
+
+function pick(cb){
+  const o=document.createElement("div");o.className="map";
+  o.innerHTML=`<div id="mp"></div><div class="pin"></div><div class="bar"><button class="b1" id="ok">${t("ok")}</button><button class="b2" id="x">${t("cancel")}</button></div>`;
+  document.body.append(o);
+  const m=L.map("mp",{zoomControl:false}).setView([34.005,36.211],14);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+  $("#ok",o).onclick=()=>{const c=m.getCenter();o.remove();cb({lat:c.lat,lng:c.lng})};
+  $("#x",o).onclick=()=>o.remove();
+}
+async function catalog(){
+  if(sub=="new")return newPartner();
+  if(sub)return products(sub);
+  $("#app").innerHTML=`<div class="row2"><h2>${t("catalog")}</h2><button class="b1 s" data-np="1">${t("add")}</button></div><div class="grid">${partners.map(p=>`<div class="card"><div class="row2"><b>${esc(nm(p))}</b><span class="mut">${t(p.type)}</span></div><div class="mut">${esc(nm(zones.find(z=>z.id==p.zone_id)))}</div><div><button class="b2 s" data-op="${p.id}">${p.is_open?t("open"):t("closed")}</button> <button class="b2 s" data-pd="${p.id}">${t("products")}</button></div></div>`).join("")||`<p class="mut">${t("empty")}</p>`}</div>`;
+  $("#app").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.np){sub="new";nloc=null;render()}
+    else if(b.dataset.pd){sub=b.dataset.pd;render()}
+    else if(b.dataset.op){const p=partners.find(q=>q.id==b.dataset.op);const r=await sb.from("partners").update({is_open:!p.is_open}).eq("id",p.id);if(r.error)toast(t("err")+": "+r.error.message);await refs();render()}
+  };
+}
+function newPartner(){
+  $("#app").innerHTML=`<button class="b2 s" id="bk">${t("back")}</button><h2>${t("add")}</h2>
+  <label>${t("type")}</label><select id="ty">${opts(["restaurant","supermarket","shop"],k=>`<option value="${k}">${t(k)}</option>`)}</select>
+  <label>${t("name")} (ع)</label><input id="a"><label>${t("name")} (EN)</label><input id="e"><label>${t("name")} (FR)</label><input id="f">
+  <label>${t("phone")}</label><input id="ph" type="tel"><label>${t("address")}</label><input id="ad">
+  <label>${t("zone")}</label><select id="zn">${opts(zones,z=>`<option value="${z.id}">${esc(nm(z))}</option>`)}</select>
+  <button class="b2 wide" id="lc">${t("setLoc")}</button><button class="b1 wide" id="sv">${t("save")}</button>`;
+  $("#bk").onclick=()=>{sub=null;render()};
+  $("#lc").onclick=()=>pick(p=>{nloc=p;$("#lc").textContent="✓ "+t("locOk")});
+  $("#sv").onclick=async()=>{
+    if(!v("#a")||!nloc)return toast(t("needLoc"));
+    const r=await sb.from("partners").insert({type:$("#ty").value,name_ar:v("#a"),name_en:v("#e")||null,name_fr:v("#f")||null,phone:v("#ph")||null,address_text:v("#ad")||null,zone_id:+$("#zn").value,lat:nloc.lat,lng:nloc.lng});
+    if(r.error)return toast(t("err")+": "+r.error.message);
+    nloc=null;sub=null;await refs();toast(t("saved"));render();
+  };
+}
+async function products(pid){
+  const P=partners.find(p=>p.id==pid);
+  const {data}=await sb.from("products").select("*").eq("partner_id",pid).order("sort_order").order("created_at");
+  $("#app").innerHTML=`<button class="b2 s" data-bk="1">${t("back")}</button><h2>${esc(nm(P))}</h2><div class="grid">${(data||[]).map(x=>`<div class="card"><div class="row2"><b>${esc(nm(x))}</b><span>${money(x.price)}</span></div><div><button class="b2 s" data-av="${x.id}" data-to="${!x.is_available}">${x.is_available?t("avail"):t("unavail")}</button> <button class="b2 s" data-dl="${x.id}">${t("del")}</button></div></div>`).join("")||`<p class="mut">${t("empty")}</p>`}</div>
+  <h3>${t("add")}</h3><label>${t("name")} (ع)</label><input id="a"><label>${t("name")} (EN)</label><input id="e"><label>${t("name")} (FR)</label><input id="f"><label>${t("price")} ($)</label><input id="pr" type="number" step="0.01" min="0" inputmode="decimal"><button class="b1 wide" id="ad">${t("add")}</button>`;
+  $("#ad").onclick=async()=>{
+    if(!v("#a")||v("#pr")==="")return toast(t("needLoc"));
+    const r=await sb.from("products").insert({partner_id:pid,name_ar:v("#a"),name_en:v("#e")||null,name_fr:v("#f")||null,price:+v("#pr")});
+    if(r.error)return toast(t("err")+": "+r.error.message);toast(t("saved"));products(pid);
+  };
+  $("#app").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;let r;
+    if(b.dataset.bk){sub=null;return render()}
+    if(b.dataset.av)r=await sb.from("products").update({is_available:b.dataset.to=="true"}).eq("id",b.dataset.av);
+    else if(b.dataset.dl){if(!confirm(t("sure")))return;r=await sb.from("products").delete().eq("id",b.dataset.dl)}
+    else return;
+    if(r.error)toast(t("err")+": "+r.error.message);products(pid);
+  };
+}
+
+async function prices(){
+  const [s,r]=await Promise.all([sb.from("settings").select("*"),sb.from("pricing_rules").select("*").order("service")]);
+  const S={};(s.data||[]).forEach(x=>S[x.key]=+x.value);
+  const R=r.data||[],inp=(c,l,val)=>`<div><label>${l}</label><input class="${c}" type="number" step="0.01" min="0" inputmode="decimal" value="${val??""}"></div>`;
+  $("#app").innerHTML=`<h2>${t("prices")}</h2><div class="card"><label>${t("rate")}</label><input id="s_commission_rate" type="number" step="0.5" min="0" max="100" value="${(S.commission_rate*100).toFixed(1)}"><label>${t("road")}</label><input id="s_road_factor" type="number" step="0.05" min="1" value="${S.road_factor}"><button class="b1 wide" data-st="1">${t("save")}</button></div>`+
+  zones.map(z=>`<h3>${esc(nm(z))}</h3>`+R.filter(x=>x.zone_id==z.id).map(x=>`<div class="card"><b>${t(x.service)}</b><div class="rr" data-id="${x.id}">${inp("b",t("base"),x.base_fee)}${inp("k",t("perKm"),x.per_km)}${inp("mn",t("min"),x.min_fee)}${inp("mx",t("max"),x.max_fee)}<button class="b1 s" data-sv="${x.id}">${t("save")}</button></div></div>`).join("")).join("");
+  $("#app").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;let res;
+    if(b.dataset.st){
+      const c=+v("#s_commission_rate")/100,rf=+v("#s_road_factor");
+      if(!(c>=0&&c<=1&&rf>=1))return toast(t("err"));
+      res=await sb.from("settings").upsert([{key:"commission_rate",value:c},{key:"road_factor",value:rf}]);
+    }else if(b.dataset.sv){
+      const w=b.closest(".rr"),g=c=>$("."+c,w).value.trim(),mx=g("mx");
+      res=await sb.from("pricing_rules").update({base_fee:+g("b"),per_km:+g("k"),min_fee:+g("mn"),max_fee:mx===""?null:+mx}).eq("id",b.dataset.sv);
+    }else return;
+    toast(res.error?t("err")+": "+res.error.message:t("saved"));
+  };
+}
+
+sb.auth.onAuthStateChange(()=>setTimeout(()=>load(false),0));
+load(true);
+</script>
+</body>
+</html>
